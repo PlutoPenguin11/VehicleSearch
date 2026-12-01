@@ -1,13 +1,21 @@
 package com.example.vehiclesearch.data;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.example.vehiclesearch.model.Vehicle;
+import com.example.vehiclesearch.viewmodel.VehicleViewModel;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class VehicleRepository {
+    private final ExecutorService executor = Executors.newFixedThreadPool(2);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<Vehicle> vehicles = Arrays.asList(
             new Vehicle("Toyota", "Camry", 2024),
             new Vehicle("Toyota", "Corolla", 2023),
@@ -30,6 +38,22 @@ public class VehicleRepository {
             new Vehicle("Hudson", "Wasp", 1952)
     );
 
+    public void searchAsync(String query, SearchCallback callback) {
+        executor.execute(() -> {
+            try {
+                long delay = "Toyota".equalsIgnoreCase(query.trim()) ? 5000 : 700;
+                Thread.sleep(delay);
+                List<Vehicle> result = searchByMake(query);
+                mainHandler.post(() ->  callback.onSuccess(result));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                mainHandler.post(() -> callback.onError("Search interrupted"));
+            } catch (Exception e) {
+                mainHandler.post(() -> callback.onError("Search failed"));
+            }
+        });
+    }
+
     public List<Vehicle> searchByMake(String query) {
         String search = query == null ? "" :
                 query.trim().toLowerCase(Locale.ROOT);
@@ -43,4 +67,14 @@ public class VehicleRepository {
         }
         return matches;
     }
+
+    public interface SearchCallback {
+        void onSuccess(List<Vehicle> vehicles);
+        void onError(String message);
+    }
+
+    public void shutdown() {
+        executor.shutdownNow();
+    }
+
 }

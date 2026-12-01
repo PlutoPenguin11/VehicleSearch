@@ -29,8 +29,16 @@ public class VehicleViewModel extends ViewModel {
     }
 
     public void searchVehicles(String make) {
-        List<Vehicle> matches = repository.searchByMake(make);
-        vehicles.setValue(matches);
-        status.setValue(matches.size() + " vehicle(s) found");
+        status.setValue("Searching...");
+        try {
+            long delay = "Toyota".equalsIgnoreCase(make.trim()) ? 5000 : 700;
+            Thread.sleep(delay);
+            List<Vehicle> matches = repository.searchByMake(make);
+            vehicles.setValue(matches);
+            status.setValue(matches.size() + " vehicle(s) found");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            status.setValue("Search interrupted");
+        }
     }
 }
